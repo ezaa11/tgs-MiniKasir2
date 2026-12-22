@@ -1,5 +1,5 @@
 
-name: MINI KASIR LITE
+name: MINI KASIR - SMALL BUILD
 
 on:
   push:
@@ -11,7 +11,8 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Install Compiler
         uses: msys2/setup-msys2@v2
@@ -19,13 +20,35 @@ jobs:
           msystem: MINGW64
           install: mingw-w64-x86_64-gcc
 
-      - name: Build EXE
+      - name: Compile Mini Kasir
         shell: msys2 {0}
         run: |
-          g++ main.cpp -o MiniKasir.exe -Os -s -static -static-libgcc -static-libstdc++
+          g++ main.cpp -o MiniKasir.exe -Os -s
 
-      - name: Download EXE
+      - name: Check EXE Size
+        shell: msys2 {0}
+        run: |
+          ls -lh MiniKasir.exe
+          size=$(stat -c%s MiniKasir.exe)
+          echo "Ukuran EXE: $size bytes"
+          if [ "$size" -ge 102400 ]; then
+            echo "EXE masih 100 KB atau lebih"
+            exit 1
+          fi
+
+      - name: Copy Required DLL
+        shell: msys2 {0}
+        run: |
+          cp /mingw64/bin/libstdc++-6.dll .
+          cp /mingw64/bin/libgcc_s_seh-1.dll .
+          cp /mingw64/bin/libwinpthread-1.dll .
+
+      - name: Upload Mini Kasir
         uses: actions/upload-artifact@v4
         with:
-          name: MiniKasir-Lite
-          path: MiniKasir.exe
+          name: Mini-Kasir-Final
+          path: |
+            MiniKasir.exe
+            libstdc++-6.dll
+            libgcc_s_seh-1.dll
+            libwinpthread-1.dll
